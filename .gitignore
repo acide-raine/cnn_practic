@@ -1,0 +1,9 @@
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+data/
+outputs/checkpoints/*.pt
+outputs/histories/*.json
+outputs/figures/*.png
+outputs/results.csv
+.DS_Store
