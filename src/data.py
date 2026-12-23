@@ -17,6 +17,15 @@ CLASS_NAMES = [
 ]
 
 
+def repeat_channels(image: torch.Tensor) -> torch.Tensor:
+    """Повторяет grayscale канал 3 раза для совместимости с RGB моделями.
+
+    :param image: тензор формы [1, H, W] или [C, H, W]
+    :return: тензор формы [3, H, W]
+    """
+    return image.repeat(3, 1, 1)
+
+
 class TransformSubset(Dataset):
     """Применяет преобразования к подмножеству исходного Fashion-MNIST.
 
@@ -58,7 +67,7 @@ def build_transforms(config: ExperimentConfig, pretrained: bool = False):
     image_size = config.image_size
     is_torchvision_model = config.architecture in {"resnet18", "mobilenet_v3_small"}
     if is_torchvision_model:
-        channels = [transforms.Lambda(lambda image: image.repeat(3, 1, 1))]
+        channels = [transforms.Lambda(repeat_channels)]
         if pretrained:
             mean, std = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
         else:

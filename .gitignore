@@ -7,3 +7,6 @@ outputs/histories/*.json
 outputs/figures/*.png
 outputs/results.csv
 .DS_Store
+infer.py
+.idea/
+CODE_REVIEW (1).md

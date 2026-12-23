@@ -1,18 +1,21 @@
-"""Утилиты устройства, воспроизводимости и сохранения."""
+"""Утилиты устройства, воспроизводимости и сохранения.
+
+Важно: PYTORCH_ENABLE_MPS_FALLBACK=1 должен быть установлен ДО первого импорта torch.
+Для надёжного включения запускайте: PYTORCH_ENABLE_MPS_FALLBACK=1 jupyter lab
+или задайте переменную в первой ячейке ноутбука до `import torch`.
+"""
 
 import json
 import os
 import random
 from pathlib import Path
 
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+
 import numpy as np
 import torch
 
 from configs import CHECKPOINTS_DIR, HISTORIES_DIR
-
-
-# Некоторые неподдержанные MPS операции будут выполнены на CPU с явным fallback.
-os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
 
 def get_device() -> torch.device:

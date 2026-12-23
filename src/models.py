@@ -100,7 +100,8 @@ def build_model(
         weights = MobileNet_V3_Small_Weights.DEFAULT if pretrained else None
         model = mobilenet_v3_small(weights=weights)
         in_features = model.classifier[-1].in_features
-        model.classifier[-1] = nn.Sequential(nn.Dropout(dropout), nn.Linear(in_features, num_classes))
+        model.classifier[2] = nn.Dropout(dropout)
+        model.classifier[-1] = nn.Linear(in_features, num_classes)
     else:
         raise ValueError(f"Неизвестная архитектура: {architecture}")
 

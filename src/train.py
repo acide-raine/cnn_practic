@@ -10,7 +10,7 @@ from torch.optim.lr_scheduler import CosineAnnealingLR, StepLR
 from torch.utils.data import DataLoader
 from tqdm.auto import tqdm
 
-from configs import CHECKPOINTS_DIR, ExperimentConfig
+from configs import CHECKPOINTS_DIR, HISTORIES_DIR, ExperimentConfig
 from src.metrics import classification_metrics, logits_to_predictions
 from src.utils import ensure_output_dirs, save_checkpoint, save_json
 
@@ -32,6 +32,13 @@ def train_one_epoch(
     :return: средний loss и accuracy эпохи
     """
     model.train()
+    # Замороженные BatchNorm должны оставаться в eval режиме,
+    # чтобы не обновлять running_mean/running_var.
+    for module in model.modules():
+        if isinstance(module, nn.BatchNorm2d):
+            if not any(p.requires_grad for p in module.parameters()):
+                module.eval()
+
     total_loss, correct, total = 0.0, 0, 0
     progress = tqdm(loader, desc="train", leave=False)
     for images, labels in progress:
@@ -47,10 +54,11 @@ def train_one_epoch(
         optimizer.step()
 
         batch_size = labels.size(0)
-        total_loss += loss.item() * batch_size
+        batch_loss = loss.item()
+        total_loss += batch_loss * batch_size
         correct += (logits.argmax(dim=1) == labels).sum().item()
         total += batch_size
-        progress.set_postfix(loss=f"{loss.item():.3f}")
+        progress.set_postfix(loss=f"{batch_loss:.3f}")
     return total_loss / max(total, 1), correct / max(total, 1)
 
 
@@ -144,6 +152,8 @@ def fit(
         start = time.perf_counter()
         train_loss, train_accuracy = train_one_epoch(model, train_loader, criterion, optimizer, device)
         val_loss, val_metrics, _, _ = validate(model, val_loader, criterion, device)
+        # LR для логирования — тот, которым обучали текущую эпоху.
+        current_lr = optimizer.param_groups[0]["lr"]
         # Scheduler обновляется после завершения эпохи, следующий epoch использует новый LR.
         if scheduler is not None:
             scheduler.step()
@@ -155,7 +165,7 @@ def fit(
             "val_loss": val_loss,
             "val_accuracy": val_metrics["accuracy"],
             "val_macro_f1": val_metrics["macro_f1"],
-            "learning_rate": optimizer.param_groups[0]["lr"],
+            "learning_rate": current_lr,
             "epoch_seconds": elapsed,
         }
         history.append(record)
